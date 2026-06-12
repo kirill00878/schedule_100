@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление расписанием – Админ-панель</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #1e2a3a; }
+        .container { max-width: 1400px; margin: auto; background: white; padding: 25px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        h1 { font-size: 28px; margin-bottom: 10px; color: #1e3c72; border-left: 5px solid #2a5298; padding-left: 20px; }
+        .subtitle { color: #5a6f8a; margin-bottom: 25px; font-size: 14px; margin-left: 25px; }
+        .tab-bar { display: flex; gap: 12px; margin-bottom: 30px; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; flex-wrap: wrap; }
+        .tab { padding: 12px 24px; background: transparent; border-radius: 30px; cursor: pointer; font-weight: 600; transition: all 0.2s; color: #5a6f8a; }
+        .tab i { margin-right: 8px; }
+        .tab.active { background: #2a5298; color: white; box-shadow: 0 4px 10px rgba(42,82,152,0.3); }
+        .tab:hover:not(.active) { background: #eef2f9; color: #1e3c72; }
+        .tab-content { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .card { background: #ffffff; border-radius: 16px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #e9ecf0; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px; align-items: flex-end; }
+        .form-group { flex: 1; min-width: 180px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 6px; color: #2c3e50; font-size: 13px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 14px; transition: 0.2s; background: white; }
+        .form-group input:focus, .form-group select:focus { border-color: #2a5298; outline: none; box-shadow: 0 0 0 2px rgba(42,82,152,0.2); }
+        button { background: #2a5298; color: white; border: none; padding: 10px 20px; border-radius: 40px; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
+        button i { font-size: 14px; }
+        button:hover { background: #1e3c72; transform: translateY(-1px); }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #5a6268; }
+        .btn-danger { background: #dc3545; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-outline { background: transparent; border: 1px solid #2a5298; color: #2a5298; }
+        .btn-outline:hover { background: #eef2f9; transform: none; }
+        .btn-warning { background: #f39c12; color: #2c3e50; }
+        .btn-warning:hover { background: #e67e22; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 15px; }
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; font-weight: 600; color: #1e3c72; }
+        tr:hover { background: #f8fafc; }
+        .action-buttons { display: flex; gap: 8px; }
+        .action-buttons button { padding: 6px 12px; font-size: 12px; }
+        .message { padding: 12px 16px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 10px; }
+        .message.success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .message.error { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+        .message i { font-size: 18px; }
+        .search-box { margin-bottom: 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .search-box input { flex: 1; padding: 10px 15px; border: 1px solid #cbd5e1; border-radius: 40px; font-size: 14px; }
+        .holiday-item { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 12px 16px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #e2e8f0; }
+        .toolbar { display: flex; justify-content: flex-end; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        @media (max-width: 768px) { .form-row { flex-direction: column; } .toolbar { justify-content: flex-start; } }
+        .subcard { margin-top: 30px; padding-top: 20px; border-top: 1px dashed #e2e8f0; }
+        .stats-item { background: #f8fafc; border-radius: 14px; padding: 16px 20px; margin: 10px 0; display: flex; justify-content: space-between; align-items: center; border: 1px solid #e2e8f0; }
+        .load-panel { background: #f8fafc; border-radius: 16px; padding: 20px; }
+        .login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 2000; }
+        .login-box { background: white; padding: 30px; border-radius: 20px; width: 350px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .login-box h2 { margin-bottom: 20px; color: #1e3c72; }
+        .login-box input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 12px; }
+        .login-box button { width: 100%; }
+        .error-msg { color: #dc3545; margin-top: 10px; font-size: 14px; }
+        /* Модальное окно */
+        .modal { display: none; position: fixed; z-index: 3000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 20px; max-width: 500px; width: 90%; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h3 { margin: 0; }
+        .modal-close { font-size: 28px; cursor: pointer; color: #aaa; }
+        .modal-close:hover { color: #dc3545; }
+        .modal-body { margin-bottom: 20px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; }
+        .modal-footer button { padding: 8px 16px; }
+        /* Стили для плиток нагрузки */
+        .teacher-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
+        .teacher-tile { background: #f8fafc; border-radius: 16px; padding: 15px; border: 1px solid #e2e8f0; transition: 0.2s; }
+        .teacher-tile:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .teacher-tile h4 { margin-bottom: 10px; color: #1e3c72; }
+        .progress-bar { background: #e2e8f0; border-radius: 20px; height: 20px; overflow: hidden; margin: 10px 0; }
+        .progress-fill { background: #2a5298; height: 100%; width: 0%; border-radius: 20px; transition: width 0.3s; }
+        .load-table-container { overflow-x: auto; margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+<div class="container" id="adminContainer" style="display: none;">
+    <h1><i class="fas fa-calendar-alt"></i> Управление расписанием</h1>
+    <div class="subtitle">Полное администрирование: группы, преподаватели, дисциплины, расписания</div>
+
+    <div class="tab-bar">
+        <div class="tab active" data-tab="weekly"><i class="fas fa-calendar-week"></i> Недельное расписание</div>
+        <div class="tab" data-tab="session"><i class="fas fa-calendar-day"></i> Сессионное расписание</div>
+        <div class="tab" data-tab="holidays"><i class="fas fa-gift"></i> Праздничные дни</div>
+        <div class="tab" data-tab="reference"><i class="fas fa-database"></i> Справочники</div>
+        <div class="tab" data-tab="load"><i class="fas fa-chart-line"></i> Нагрузка</div>
+    </div>
+
+    <div id="messageArea" class="message"></div>
+
+    <!-- Недельное расписание -->
+    <div id="tabWeekly" class="tab-content">
+        <div class="card">
+            <div class="form-row">
+                <div class="form-group"><label><i class="fas fa-users"></i> Группа:</label><select id="groupSelectWeekly"></select></div>
+                <div class="form-group"><label>&nbsp;</label><button onclick="loadSchedule('weekly')"><i class="fas fa-download"></i> Загрузить</button><button onclick="copySchedule('weekly')" class="btn-outline"><i class="fas fa-copy"></i> Копировать</button><button onclick="exportSchedule('weekly')" class="btn-outline"><i class="fas fa-file-excel"></i> Экспорт JSON</button></div>
+            </div>
+        </div>
+        <div class="card">
+            <h3><i class="fas fa-plus-circle"></i> Добавить / редактировать занятие</h3>
+            <form id="lessonFormWeekly" onsubmit="event.preventDefault(); saveLesson('weekly');">
+                <input type="hidden" id="lessonIdWeekly" value="">
+                <div class="form-row">
+                    <div class="form-group"><label>День:</label><select id="dayWeekly" required><option>Понедельник</option><option>Вторник</option><option>Среда</option><option>Четверг</option><option>Пятница</option><option>Суббота</option></select></div>
+                    <div class="form-group"><label>Время:</label><select id="timeWeekly" required></select></div>
+                    <div class="form-group"><label>Преподаватель:</label><select id="teacherWeekly" required></select></div>
+                    <div class="form-group"><label>Дисциплина:</label><select id="subjectWeekly" required></select></div>
+                    <div class="form-group"><label>Аудитория:</label><select id="roomWeekly" required></select></div>
+                    <div class="form-group"><label>&nbsp;</label><div><button type="submit"><i class="fas fa-save"></i> Сохранить</button><button type="button" class="btn-secondary" onclick="resetForm('weekly')"><i class="fas fa-undo-alt"></i> Очистить</button></div></div>
+                </div>
+            </form>
+        </div>
+        <div class="card">
+            <div class="toolbar"><div class="search-box"><input type="text" id="searchWeekly" placeholder="🔍 Поиск..."></div></div>
+            <h3><i class="fas fa-table-list"></i> Расписание</h3>
+            <div class="table-wrapper"><table id="scheduleTableWeekly"><thead><tr><th>День</th><th>Время</th><th>Преподаватель</th><th>Дисциплина</th><th>Аудитория</th><th>Действия</th></tr></thead><tbody></tbody></table></div>
+        </div>
+    </div>
+
+    <!-- Сессионное расписание -->
+    <div id="tabSession" class="tab-content" style="display:none;">
+        <div class="card">
+            <div class="form-row">
+                <div class="form-group"><label><i class="fas fa-users"></i> Группа:</label><select id="groupSelectSession"></select></div>
+                <div class="form-group"><label>&nbsp;</label><button onclick="loadSchedule('session')"><i class="fas fa-download"></i> Загрузить</button><button onclick="copySchedule('session')" class="btn-outline"><i class="fas fa-copy"></i> Копировать</button><button onclick="exportSchedule('session')" class="btn-outline"><i class="fas fa-file-excel"></i> Экспорт JSON</button></div>
+            </div>
+        </div>
+        <div class="card">
+            <h3><i class="fas fa-plus-circle"></i> Добавить / редактировать занятие</h3>
+            <form id="lessonFormSession" onsubmit="event.preventDefault(); saveLesson('session');">
+                <input type="hidden" id="lessonIdSession" value="">
+                <div class="form-row">
+                    <div class="form-group"><label>Дата (ДД.ММ.ГГГГ):</label><input type="text" id="dateSession" required placeholder="01.02.2026"></div>
+                    <div class="form-group"><label>День недели:</label><select id="daySession" required><option>понедельник</option><option>вторник</option><option>среда</option><option>четверг</option><option>пятница</option><option>суббота</option><option>воскресенье</option></select></div>
+                    <div class="form-group"><label>Время:</label><select id="timeSession" required></select></div>
+                    <div class="form-group"><label>Преподаватель:</label><select id="teacherSession" required></select></div>
+                    <div class="form-group"><label>Дисциплина:</label><select id="subjectSession" required></select></div>
+                    <div class="form-group"><label>Аудитория:</label><select id="roomSession" required></select></div>
+                    <div class="form-group"><label>&nbsp;</label><div><button type="submit"><i class="fas fa-save"></i> Сохранить</button><button type="button" class="btn-secondary" onclick="resetForm('session')"><i class="fas fa-undo-alt"></i> Очистить</button></div></div>
+                </div>
+            </form>
+        </div>
+        <div class="card">
+            <div class="toolbar"><div class="search-box"><input type="text" id="searchSession" placeholder="🔍 Поиск..."></div></div>
+            <h3><i class="fas fa-table-list"></i> Расписание</h3>
+            <div class="table-wrapper"><table id="scheduleTableSession"><thead><tr><th>Дата</th><th>День</th><th>Время</th><th>Преподаватель</th><th>Дисциплина</th><th>Аудитория</th><th>Действия</th></tr></thead><tbody></tbody></table></div>
+        </div>
+    </div>
+
+    <!-- Праздничные дни -->
+    <div id="tabHolidays" class="tab-content" style="display:none;">
+        <div class="card"><h3><i class="fas fa-plus-circle"></i> Добавить праздник</h3>
+            <form id="holidayForm" onsubmit="event.preventDefault(); addHoliday();">
+                <div class="form-row"><div class="form-group"><label>Дата (ДД.ММ.ГГГГ):</label><input type="text" id="holidayDate" required placeholder="01.01.2026"></div>
+                <div class="form-group"><label>Описание:</label><input type="text" id="holidayDesc" placeholder="Новый год"></div>
+                <div class="form-group"><label>&nbsp;</label><button type="submit"><i class="fas fa-plus"></i> Добавить</button></div></div>
+            </form>
+        </div>
+        <div class="card"><h3><i class="fas fa-gift"></i> Список праздничных дней</h3><div id="holidaysList"></div></div>
+    </div>
+
+    <!-- Справочники -->
+    <div id="tabReference" class="tab-content" style="display:none;">
+        <div class="card"><h3><i class="fas fa-users"></i> Управление группами</h3>
+            <div class="form-row"><div class="form-group"><label>Название группы:</label><input type="text" id="newGroupName" placeholder="Новая группа"></div>
+            <div class="form-group"><label>&nbsp;</label><button onclick="addGroup()"><i class="fas fa-plus"></i> Добавить группу</button></div></div>
+            <div id="groupsList" class="subcard"></div>
+        </div>
+        <div class="card"><h3><i class="fas fa-chalkboard-teacher"></i> Управление преподавателями</h3>
+            <div class="form-row"><div class="form-group"><label>ФИО преподавателя:</label><input type="text" id="newTeacherName" placeholder="Иванов И.И."></div>
+            <div class="form-group"><label>&nbsp;</label><button onclick="addTeacher()"><i class="fas fa-plus"></i> Добавить преподавателя</button></div></div>
+            <div id="teachersList" class="subcard"></div>
+        </div>
+        <div class="card"><h3><i class="fas fa-book"></i> Управление дисциплинами</h3>
+            <div class="form-row"><div class="form-group"><label>Название дисциплины:</label><input type="text" id="newSubjectName" placeholder="Математика"></div>
+            <div class="form-group"><label>&nbsp;</label><button onclick="addSubject()"><i class="fas fa-plus"></i> Добавить дисциплину</button></div></div>
+            <div id="subjectsList" class="subcard"></div>
+        </div>
+        <div class="card"><h3><i class="fas fa-link"></i> Связи преподаватель → дисциплины</h3>
+            <div class="form-row"><div class="form-group"><label>Преподаватель:</label><select id="teacherForSubject"></select></div>
+            <div class="form-group"><label>Дисциплина:</label><select id="subjectForTeacher"></select></div>
+            <div class="form-group"><label>&nbsp;</label><button onclick="addTeacherSubject()"><i class="fas fa-link"></i> Привязать</button></div></div>
+            <div id="teacherSubjectsList" class="subcard"></div>
+        </div>
+    </div>
+
+    <!-- Нагрузка -->
+    <div id="tabLoad" class="tab-content" style="display:none;">
+        <div class="card">
+            <h3><i class="fas fa-chart-line"></i> Общая нагрузка преподавателей</h3>
+            <div class="load-table-container">
+                <table id="teacherLoadTable">
+                    <thead><tr><th>Преподаватель</th><th>План (ч)</th><th>Факт (ч)</th><th>Остаток (ч)</th><th>Выполнение</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card">
+            <h3><i class="fas fa-calendar-day"></i> Нагрузка по состоянию на дату</h3>
+            <div class="form-row">
+                <div class="form-group"><label>Выберите дату:</label><input type="date" id="loadDatePicker" min="2026-02-02" max="2026-06-30" value="2026-02-02"></div>
+                <div class="form-group"><label>&nbsp;</label><button id="updateLoadTilesBtn"><i class="fas fa-sync-alt"></i> Обновить плитки</button></div>
+            </div>
+            <div id="teacherTilesContainer" class="teacher-tiles"></div>
+        </div>
+    </div>
+</div>
+
+<div id="loginOverlay" class="login-overlay">
+    <div class="login-box">
+        <h2><i class="fas fa-lock"></i> Вход в админ-панель</h2>
+        <input type="text" id="loginUsername" placeholder="Логин" autocomplete="off">
+        <input type="password" id="loginPassword" placeholder="Пароль">
+        <button id="loginBtn">Войти</button>
+        <div id="loginError" class="error-msg"></div>
+    </div>
+</div>
+
+<!-- Модальное окно -->
+<div id="customModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Подтверждение</h3>
+            <span class="modal-close" id="modalClose">&times;</span>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer" id="modalFooter">
+            <button id="modalConfirmBtn">Да</button>
+            <button id="modalCancelBtn">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ======================== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ========================
+    const API_BASE = window.location.origin;
+    let authUsername = '', authPassword = '';
+    let groups = [], teachers = [], subjects = [], timeSlots = [];
+    let currentWeeklySchedule = [], currentSessionSchedule = [];
+    let allLessons = []; // для нагрузки
+
+    // Плановые часы преподавателей (из исходных данных)
+    const teacherPlannedHours = {
+        'Алексеенко':34,'Андриянова':164.4,'Баженова':537.4,'Бялецкая':383,'Воблая':215,'Граммова':194.4,'Данилова':185,
+        'Долгов':60,'Егоров':210,'Егорова':110,'Заярная':180,'Зайковский':190.4,'Зинченко':90,'Иванчикова':80,
+        'Ирицян':326.1,'Ишик':352.8,'Кабанов':460.4,'Камбарова':171.8,'Касимова':120,'Ковалева':251,'Королева':344.6,
+        'Корниенко':100,'Корчагин':110,'Литвинова':70,'Маслова':150,'Матросова':130,'Мирзаев':80,'Никулина':140,
+        'Новикова':120,'Перевалова':137.8,'Растегаева':78.8,'Рзун':190,'Росторгуева':90,'Свириденко':180,'Сейфиева':50,
+        'Скороход':110,'Стрижак':564.3,'Трифонова':113.9,'Хилько':130,'Яблонская':130,'Пятак':60,'Афанасиади':90,
+        'Якушка':100,'Софронова':80,'Григорян':70
+    };
+
+    // ======================== МОДАЛЬНОЕ ОКНО ========================
+    function showModal(title, message, onConfirm, onCancel) {
+        const modal = document.getElementById('customModal');
+        document.getElementById('modalTitle').innerText = title;
+        document.getElementById('modalBody').innerHTML = message;
+        const confirmBtn = document.getElementById('modalConfirmBtn');
+        const cancelBtn = document.getElementById('modalCancelBtn');
+        const closeSpan = document.getElementById('modalClose');
+        
+        const closeModal = () => {
+            modal.style.display = 'none';
+            confirmBtn.removeEventListener('click', confirmHandler);
+            cancelBtn.removeEventListener('click', cancelHandler);
+            closeSpan.removeEventListener('click', cancelHandler);
+        };
+        const confirmHandler = () => {
+            if (onConfirm) onConfirm();
+            closeModal();
+        };
+        const cancelHandler = () => {
+            if (onCancel) onCancel();
+            closeModal();
+        };
+        confirmBtn.addEventListener('click', confirmHandler);
+        cancelBtn.addEventListener('click', cancelHandler);
+        closeSpan.addEventListener('click', cancelHandler);
+        modal.style.display = 'flex';
+    }
+
+    function showPromptModal(title, placeholder, onConfirm) {
+        const modal = document.getElementById('customModal');
+        document.getElementById('modalTitle').innerText = title;
+        document.getElementById('modalBody').innerHTML = `<input type="text" id="modalInput" placeholder="${placeholder}" style="width:100%; padding:10px; border-radius:8px; border:1px solid #ccc;">`;
+        const confirmBtn = document.getElementById('modalConfirmBtn');
+        const cancelBtn = document.getElementById('modalCancelBtn');
+        const closeSpan = document.getElementById('modalClose');
+        
+        const closeModal = () => {
+            modal.style.display = 'none';
+            confirmBtn.removeEventListener('click', confirmHandler);
+            cancelBtn.removeEventListener('click', cancelHandler);
+            closeSpan.removeEventListener('click', cancelHandler);
+        };
+        const confirmHandler = () => {
+            const val = document.getElementById('modalInput').value;
+            if (onConfirm) onConfirm(val);
+            closeModal();
+        };
+        const cancelHandler = () => {
+            closeModal();
+        };
+        confirmBtn.addEventListener('click', confirmHandler);
+        cancelBtn.addEventListener('click', cancelHandler);
+        closeSpan.addEventListener('click', cancelHandler);
+        modal.style.display = 'flex';
+    }
+
+    // ======================== АВТОРИЗАЦИЯ ========================
+    function setAuth(u, p) {
+        authUsername = u;
+        authPassword = p;
+    }
+
+    async function fetchAPI(url, options = {}) {
+        const headers = options.headers || {};
+        if (authUsername && authPassword) {
+            headers['Authorization'] = 'Basic ' + btoa(`${authUsername}:${authPassword}`);
+        }
+        const response = await fetch(API_BASE + url, { ...options, headers });
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Ошибка ${response.status}: ${errorText}`);
+        }
+        return await response.json();
+    }
+
+    // ======================== ЗАГРУЗКА СПРАВОЧНИКОВ ========================
+    async function loadGroups() {
+        groups = await fetchAPI('/groups');
+        return groups;
+    }
+    async function loadTeachers() {
+        teachers = await fetchAPI('/teachers');
+        return teachers;
+    }
+    async function loadSubjects() {
+        subjects = await fetchAPI('/subjects');
+        return subjects;
+    }
+    async function loadTimeSlots() {
+        const slots = await fetchAPI('/time_slots');
+        timeSlots = slots.map(slot => `${slot.start_time}-${slot.end_time}`);
+        return timeSlots;
+    }
+
+    async function populateAllSelects() {
+        await Promise.all([loadGroups(), loadTeachers(), loadSubjects(), loadTimeSlots()]);
+        const groupSelects = ['groupSelectWeekly', 'groupSelectSession'];
+        groupSelects.forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel) {
+                sel.innerHTML = groups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+                if (groups.length) sel.value = groups[0].id;
+            }
+        });
+        const teacherSelects = ['teacherWeekly', 'teacherSession', 'teacherForSubject'];
+        teacherSelects.forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel) {
+                sel.innerHTML = teachers.map(t => `<option value="${t.name}">${t.name}</option>`).join('');
+            }
+        });
+        const subjectSelects = ['subjectWeekly', 'subjectSession', 'subjectForTeacher'];
+        subjectSelects.forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel) {
+                sel.innerHTML = subjects.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+            }
+        });
+        const timeSelects = ['timeWeekly', 'timeSession'];
+        timeSelects.forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel) {
+                sel.innerHTML = timeSlots.map(t => `<option value="${t}">${t}</option>`).join('');
+            }
+        });
+        await updateRoomsSelect();
+    }
+
+    async function updateRoomsSelect() {
+        const roomsSet = new Set();
+        for (const group of groups) {
+            try {
+                const weekly = await fetchAPI(`/schedule/weekly/${group.id}`);
+                weekly.forEach(l => { if(l.room && l.room !== 'Д') roomsSet.add(l.room); });
+                const session = await fetchAPI(`/schedule/session/${group.id}`);
+                session.forEach(l => { if(l.room && l.room !== 'Д') roomsSet.add(l.room); });
+            } catch(e) {}
+        }
+        const rooms = Array.from(roomsSet).sort();
+        const roomSelects = ['roomWeekly', 'roomSession'];
+        roomSelects.forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel) {
+                sel.innerHTML = rooms.map(r => `<option value="${r}">${r}</option>`).join('');
+                if (rooms.length === 0) sel.innerHTML = '<option value="">— нет аудиторий —</option>';
+            }
+        });
+    }
+
+    // ======================== РАСПИСАНИЕ (НЕДЕЛЬНОЕ / СЕССИОННОЕ) ========================
+    async function loadSchedule(type) {
+        const groupId = document.getElementById(`groupSelect${type}`).value;
+        if (!groupId) return;
+        try {
+            let lessons;
+            if (type === 'weekly') {
+                lessons = await fetchAPI(`/schedule/weekly/${groupId}`);
+                currentWeeklySchedule = lessons;
+            } else {
+                lessons = await fetchAPI(`/schedule/session/${groupId}`);
+                currentSessionSchedule = lessons;
+            }
+            renderScheduleTable(type, lessons);
+        } catch(e) {
+            showMessage('Ошибка загрузки расписания', 'error');
+        }
+    }
+
+    function renderScheduleTable(type, lessons) {
+        const tbody = document.querySelector(`#scheduleTable${type==='weekly'?'Weekly':'Session'} tbody`);
+        const searchValue = document.getElementById(`search${type==='weekly'?'Weekly':'Session'}`).value.toLowerCase();
+        let filtered = lessons;
+        if (searchValue) {
+            filtered = lessons.filter(l => 
+                l.teacher.toLowerCase().includes(searchValue) ||
+                l.subject.toLowerCase().includes(searchValue) ||
+                l.room.toLowerCase().includes(searchValue) ||
+                (type==='weekly' && l.day.toLowerCase().includes(searchValue)) ||
+                (type==='session' && l.date.includes(searchValue))
+            );
+        }
+        if (type === 'weekly') {
+            tbody.innerHTML = filtered.map(l => `
+                <tr>
+                    <td>${l.day}</td>
+                    <td>${l.time}</td>
+                    <td>${l.teacher}</td>
+                    <td>${l.subject}</td>
+                    <td>${l.room}</td>
+                    <td class="action-buttons">
+                        <button onclick="editLesson('weekly', ${l.id}, '${l.day}', '${l.time}', '${l.teacher}', '${l.subject}', '${l.room}')"><i class="fas fa-edit"></i></button>
+                        <button class="btn-danger" onclick="deleteLessonConfirm('weekly', ${l.id})"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        } else {
+            tbody.innerHTML = filtered.map(l => `
+                <tr>
+                    <td>${l.date}</td>
+                    <td>${l.day}</td>
+                    <td>${l.time}</td>
+                    <td>${l.teacher}</td>
+                    <td>${l.subject}</td>
+                    <td>${l.room}</td>
+                    <td class="action-buttons">
+                        <button onclick="editLesson('session', ${l.id}, '${l.date}', '${l.day}', '${l.time}', '${l.teacher}', '${l.subject}', '${l.room}')"><i class="fas fa-edit"></i></button>
+                        <button class="btn-danger" onclick="deleteLessonConfirm('session', ${l.id})"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    function editLesson(type, id, ...args) {
+        resetForm(type);
+        document.getElementById(`lessonId${type}`).value = id;
+        if (type === 'weekly') {
+            const [day, time, teacher, subject, room] = args;
+            document.getElementById('dayWeekly').value = day;
+            document.getElementById('timeWeekly').value = time;
+            document.getElementById('teacherWeekly').value = teacher;
+            document.getElementById('subjectWeekly').value = subject;
+            document.getElementById('roomWeekly').value = room;
+        } else {
+            const [date, day, time, teacher, subject, room] = args;
+            document.getElementById('dateSession').value = date;
+            document.getElementById('daySession').value = day;
+            document.getElementById('timeSession').value = time;
+            document.getElementById('teacherSession').value = teacher;
+            document.getElementById('subjectSession').value = subject;
+            document.getElementById('roomSession').value = room;
+        }
+    }
+
+    async function saveLesson(type) {
+        const groupId = document.getElementById(`groupSelect${type}`).value;
+        if (!groupId) return showMessage('Выберите группу', 'error');
+        const lessonId = document.getElementById(`lessonId${type}`).value;
+        let data = {};
+        if (type === 'weekly') {
+            data = {
+                day: document.getElementById('dayWeekly').value,
+                time: document.getElementById('timeWeekly').value,
+                teacher: document.getElementById('teacherWeekly').value,
+                subject: document.getElementById('subjectWeekly').value,
+                room: document.getElementById('roomWeekly').value
+            };
+        } else {
+            data = {
+                date: document.getElementById('dateSession').value,
+                day: document.getElementById('daySession').value,
+                time: document.getElementById('timeSession').value,
+                teacher: document.getElementById('teacherSession').value,
+                subject: document.getElementById('subjectSession').value,
+                room: document.getElementById('roomSession').value
+            };
+        }
+        try {
+            if (lessonId) {
+                if (type === 'weekly') {
+                    await fetchAPI(`/schedule/weekly/${lessonId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+                } else {
+                    await fetchAPI(`/schedule/session/${lessonId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+                }
+                showMessage('Занятие обновлено', 'success');
+            } else {
+                if (type === 'weekly') {
+                    await fetchAPI(`/schedule/weekly/${groupId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+                } else {
+                    await fetchAPI(`/schedule/session/${groupId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+                }
+                showMessage('Занятие добавлено', 'success');
+            }
+            resetForm(type);
+            await loadSchedule(type);
+            await updateRoomsSelect();
+        } catch(e) {
+            showMessage('Ошибка сохранения: ' + e.message, 'error');
+        }
+    }
+
+    function deleteLessonConfirm(type, id) {
+        showModal('Удаление', 'Вы уверены, что хотите удалить это занятие?', async () => {
+            try {
+                if (type === 'weekly') {
+                    await fetchAPI(`/schedule/weekly/${id}`, { method: 'DELETE' });
+                } else {
+                    await fetchAPI(`/schedule/session/${id}`, { method: 'DELETE' });
+                }
+                showMessage('Занятие удалено', 'success');
+                await loadSchedule(type);
+                await updateRoomsSelect();
+            } catch(e) {
+                showMessage('Ошибка удаления: ' + e.message, 'error');
+            }
+        });
+    }
+
+    function resetForm(type) {
+        document.getElementById(`lessonId${type}`).value = '';
+        if (type === 'weekly') {
+            document.getElementById('dayWeekly').selectedIndex = 0;
+            document.getElementById('timeWeekly').selectedIndex = 0;
+            document.getElementById('teacherWeekly').selectedIndex = 0;
+            if (document.getElementById('subjectWeekly').options.length) document.getElementById('subjectWeekly').selectedIndex = 0;
+            document.getElementById('roomWeekly').selectedIndex = 0;
+        } else {
+            document.getElementById('dateSession').value = '';
+            document.getElementById('daySession').selectedIndex = 0;
+            document.getElementById('timeSession').selectedIndex = 0;
+            document.getElementById('teacherSession').selectedIndex = 0;
+            if (document.getElementById('subjectSession').options.length) document.getElementById('subjectSession').selectedIndex = 0;
+            document.getElementById('roomSession').selectedIndex = 0;
+        }
+    }
+
+    async function copySchedule(type) {
+        const sourceGroupId = document.getElementById(`groupSelect${type}`).value;
+        showPromptModal('Копирование расписания', 'Введите ID группы для копирования', async (targetGroupId) => {
+            if (!targetGroupId) return;
+            const lessons = type === 'weekly' ? currentWeeklySchedule : currentSessionSchedule;
+            if (!lessons.length) { showMessage('Нет занятий для копирования', 'error'); return; }
+            try {
+                for (let lesson of lessons) {
+                    const lessonData = { day: lesson.day, time: lesson.time, teacher: lesson.teacher, subject: lesson.subject, room: lesson.room };
+                    if (type === 'weekly') {
+                        await fetchAPI(`/schedule/weekly/${targetGroupId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lessonData) });
+                    } else {
+                        const sessionData = { date: lesson.date, day: lesson.day, time: lesson.time, teacher: lesson.teacher, subject: lesson.subject, room: lesson.room };
+                        await fetchAPI(`/schedule/session/${targetGroupId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sessionData) });
+                    }
+                }
+                showMessage('Расписание скопировано', 'success');
+                await loadSchedule(type);
+            } catch(e) { showMessage('Ошибка копирования', 'error'); }
+        });
+    }
+
+    function exportSchedule(type) {
+        const lessons = type === 'weekly' ? currentWeeklySchedule : currentSessionSchedule;
+        const dataStr = JSON.stringify(lessons, null, 2);
+        const blob = new Blob([dataStr], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${type}_schedule_${new Date().toISOString().slice(0,19)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showMessage('Экспорт выполнен', 'success');
+    }
+
+    // ======================== ПРАЗДНИКИ ========================
+    async function loadHolidays() {
+        const holidays = await fetchAPI('/holidays');
+        const container = document.getElementById('holidaysList');
+        container.innerHTML = holidays.map(h => `
+            <div class="holiday-item">
+                <span><strong>${h.date}</strong> - ${h.description || 'нет описания'}</span>
+                <button class="btn-danger" onclick="deleteHolidayConfirm(${h.id})"><i class="fas fa-trash"></i> Удалить</button>
+            </div>
+        `).join('');
+    }
+
+    async function addHoliday() {
+        const date = document.getElementById('holidayDate').value;
+        const desc = document.getElementById('holidayDesc').value;
+        if (!date) return showMessage('Введите дату', 'error');
+        try {
+            await fetchAPI('/holidays', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date, description: desc }) });
+            document.getElementById('holidayDate').value = '';
+            document.getElementById('holidayDesc').value = '';
+            await loadHolidays();
+            showMessage('Праздник добавлен', 'success');
+        } catch(e) { showMessage('Ошибка добавления', 'error'); }
+    }
+
+    function deleteHolidayConfirm(id) {
+        showModal('Удаление праздника', 'Удалить этот праздничный день?', async () => {
+            try {
+                await fetchAPI(`/holidays/${id}`, { method: 'DELETE' });
+                await loadHolidays();
+                showMessage('Праздник удалён', 'success');
+            } catch(e) { showMessage('Ошибка удаления', 'error'); }
+        });
+    }
+
+    // ======================== СПРАВОЧНИКИ ========================
+    async function renderReference() {
+        const groupsData = await fetchAPI('/groups');
+        document.getElementById('groupsList').innerHTML = groupsData.map(g => `
+            <div class="holiday-item">
+                <span><strong>${g.name}</strong> (ID: ${g.id})</span>
+                <button class="btn-danger" onclick="deleteGroupConfirm(${g.id})"><i class="fas fa-trash"></i> Удалить</button>
+            </div>
+        `).join('');
+        const teachersData = await fetchAPI('/teachers');
+        document.getElementById('teachersList').innerHTML = teachersData.map(t => `
+            <div class="holiday-item">
+                <span><strong>${t.name}</strong></span>
+                <button class="btn-danger" onclick="deleteTeacherConfirm(${t.id})"><i class="fas fa-trash"></i> Удалить</button>
+            </div>
+        `).join('');
+        const subjectsData = await fetchAPI('/subjects');
+        document.getElementById('subjectsList').innerHTML = subjectsData.map(s => `
+            <div class="holiday-item">
+                <span><strong>${s.name}</strong></span>
+                <button class="btn-danger" onclick="deleteSubjectConfirm(${s.id})"><i class="fas fa-trash"></i> Удалить</button>
+            </div>
+        `).join('');
+        const teacherSubjects = await fetchAPI('/teacher-subjects');
+        let linksHtml = '';
+        for (let teacher in teacherSubjects) {
+            linksHtml += `<div class="holiday-item"><span><strong>${teacher}</strong>: ${teacherSubjects[teacher].join(', ') || 'нет дисциплин'}</span></div>`;
+        }
+        document.getElementById('teacherSubjectsList').innerHTML = linksHtml;
+    }
+
+    async function addGroup() {
+        const name = document.getElementById('newGroupName').value.trim();
+        if (!name) return showMessage('Введите название группы', 'error');
+        try {
+            await fetchAPI('/groups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+            document.getElementById('newGroupName').value = '';
+            await populateAllSelects();
+            await renderReference();
+            showMessage('Группа добавлена', 'success');
+        } catch(e) { showMessage('Ошибка добавления', 'error'); }
+    }
+
+    function deleteGroupConfirm(id) {
+        showModal('Удаление группы', 'Удалить группу? Все расписания группы будут удалены.', async () => {
+            try {
+                await fetchAPI(`/groups/${id}`, { method: 'DELETE' });
+                await populateAllSelects();
+                await renderReference();
+                showMessage('Группа удалена', 'success');
+            } catch(e) { showMessage('Ошибка удаления', 'error'); }
+        });
+    }
+
+    async function addTeacher() {
+        const name = document.getElementById('newTeacherName').value.trim();
+        if (!name) return showMessage('Введите ФИО преподавателя', 'error');
+        try {
+            await fetchAPI('/teachers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+            document.getElementById('newTeacherName').value = '';
+            await populateAllSelects();
+            await renderReference();
+            showMessage('Преподаватель добавлен', 'success');
+        } catch(e) { showMessage('Ошибка добавления', 'error'); }
+    }
+
+    function deleteTeacherConfirm(id) {
+        showModal('Удаление преподавателя', 'Удалить преподавателя? Связи будут удалены.', async () => {
+            try {
+                await fetchAPI(`/teachers/${id}`, { method: 'DELETE' });
+                await populateAllSelects();
+                await renderReference();
+                showMessage('Преподаватель удалён', 'success');
+            } catch(e) { showMessage('Ошибка удаления', 'error'); }
+        });
+    }
+
+    async function addSubject() {
+        const name = document.getElementById('newSubjectName').value.trim();
+        if (!name) return showMessage('Введите название дисциплины', 'error');
+        try {
+            await fetchAPI('/subjects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+            document.getElementById('newSubjectName').value = '';
+            await populateAllSelects();
+            await renderReference();
+            showMessage('Дисциплина добавлена', 'success');
+        } catch(e) { showMessage('Ошибка добавления', 'error'); }
+    }
+
+    function deleteSubjectConfirm(id) {
+        showModal('Удаление дисциплины', 'Удалить дисциплину? Она исчезнет из связей.', async () => {
+            try {
+                await fetchAPI(`/subjects/${id}`, { method: 'DELETE' });
+                await populateAllSelects();
+                await renderReference();
+                showMessage('Дисциплина удалена', 'success');
+            } catch(e) { showMessage('Ошибка удаления', 'error'); }
+        });
+    }
+
+    async function addTeacherSubject() {
+        const teacher = document.getElementById('teacherForSubject').value;
+        const subject = document.getElementById('subjectForTeacher').value;
+        if (!teacher || !subject) return showMessage('Выберите преподавателя и дисциплину', 'error');
+        try {
+            await fetchAPI('/teacher-subjects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ teacher, subject }) });
+            showMessage('Связь добавлена', 'success');
+            await renderReference();
+        } catch(e) { showMessage('Ошибка добавления связи', 'error'); }
+    }
+
+    // ======================== НАГРУЗКА ========================
+    function parseTimeRange(timeStr) {
+        if (!timeStr) return 2;
+        if (timeStr.includes('-')) {
+            let parts = timeStr.split('-');
+            if (parts.length === 2) {
+                let start = parts[0].trim(), end = parts[1].trim();
+                if (!start.includes(':')) start += ':00';
+                if (!end.includes(':')) end += ':00';
+                let startMin = parseInt(start.split(':')[0])*60 + parseInt(start.split(':')[1]);
+                let endMin = parseInt(end.split(':')[0])*60 + parseInt(end.split(':')[1]);
+                let diff = endMin - startMin;
+                if (diff > 0) return Math.ceil(diff / 60);
+            }
+        }
+        return 2;
+    }
+
+    function getLastName(fullName) { return fullName ? fullName.split(' ')[0].trim() : ''; }
+
+    async function loadAllLessons() {
+        allLessons = [];
+        for (let group of groups) {
+            try {
+                const weekly = await fetchAPI(`/schedule/weekly/${group.id}`);
+                weekly.forEach(l => { l.groupName = group.name; l.type = 'weekly'; allLessons.push(l); });
+                const session = await fetchAPI(`/schedule/session/${group.id}`);
+                session.forEach(l => { l.groupName = group.name; l.type = 'session'; allLessons.push(l); });
+            } catch(e) {}
+        }
+    }
+
+    async function renderTeacherLoadTable() {
+        await loadAllLessons();
+        const tbody = document.querySelector('#teacherLoadTable tbody');
+        const teacherMap = new Map();
+        for (let teacher of teachers) {
+            const teacherName = teacher.name;
+            const lastName = getLastName(teacherName);
+            const planned = teacherPlannedHours[lastName] || 0;
+            let actual = 0;
+            const teacherLessons = allLessons.filter(l => l.teacher === teacherName);
+            for (let l of teacherLessons) {
+                actual += parseTimeRange(l.time);
+            }
+            actual = Math.ceil(actual);
+            const remaining = planned - actual;
+            const percent = planned ? Math.round((actual / planned) * 100) : 0;
+            teacherMap.set(teacherName, { planned, actual, remaining, percent });
+        }
+        tbody.innerHTML = Array.from(teacherMap.entries()).map(([name, data]) => `
+            <tr>
+                <td>${name}</td>
+                <td>${data.planned}</td>
+                <td>${data.actual}</td>
+                <td>${data.remaining}</td>
+                <td>${data.percent}%</td>
+            </tr>
+        `).join('');
+    }
+
+    function getWeeksSinceStart(dateStr) {
+        let targetDate;
+        if (dateStr.includes('-')) targetDate = new Date(dateStr);
+        else {
+            let parts = dateStr.split('.');
+            if (parts.length !== 3) return 0;
+            targetDate = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+        }
+        const start = new Date(2026, 1, 2);
+        if (targetDate < start) return 0;
+        let diffTime = targetDate - start;
+        let diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        return Math.floor(diffDays / 7) + 1;
+    }
+
+    async function updateTeacherTiles() {
+        const dateStr = document.getElementById('loadDatePicker').value;
+        if (!dateStr) return;
+        await loadAllLessons();
+        const container = document.getElementById('teacherTilesContainer');
+        container.innerHTML = '';
+        for (let teacher of teachers) {
+            const teacherName = teacher.name;
+            const lastName = getLastName(teacherName);
+            const planned = teacherPlannedHours[lastName] || 0;
+            let conducted = 0;
+            const lessons = allLessons.filter(l => l.teacher === teacherName);
+            const hasDateLessons = lessons.some(l => l.date);
+            if (hasDateLessons) {
+                let targetIso = dateStr;
+                lessons.forEach(lesson => {
+                    if (lesson.date) {
+                        const lessonParts = lesson.date.split('.');
+                        if (lessonParts.length === 3) {
+                            let lessonIso = lessonParts[2] + '-' + lessonParts[1] + '-' + lessonParts[0];
+                            if (lessonIso <= targetIso) conducted += parseTimeRange(lesson.time);
+                        }
+                    }
+                });
+                conducted = Math.ceil(conducted);
+            } else {
+                const weeks = getWeeksSinceStart(dateStr);
+                let totalHours = Math.ceil(lessons.reduce((acc, l) => acc + parseTimeRange(l.time), 0));
+                let effectiveWeeks = Math.min(weeks, 21);
+                conducted = Math.ceil((totalHours / 21) * effectiveWeeks);
+            }
+            const remaining = planned - conducted;
+            const percent = planned ? Math.round((conducted / planned) * 100) : 0;
+            const tile = document.createElement('div');
+            tile.className = 'teacher-tile';
+            tile.innerHTML = `
+                <h4>${teacherName}</h4>
+                <div class="stats-item" style="padding:8px 12px; margin:5px 0;"><span>План:</span> <strong>${planned} ч</strong></div>
+                <div class="stats-item" style="padding:8px 12px; margin:5px 0;"><span>Проведено до даты:</span> <strong>${conducted} ч</strong></div>
+                <div class="stats-item" style="padding:8px 12px; margin:5px 0;"><span>Остаток:</span> <strong class="${remaining >= 0 ? '' : 'conflict'}">${remaining} ч</strong></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: ${percent}%;"></div></div>
+                <div style="text-align:center;">${percent}% выполнения</div>
+            `;
+            container.appendChild(tile);
+        }
+    }
+
+    // ======================== ВКЛАДКИ И ПОИСК ========================
+    function setupSearch(type) {
+        const input = document.getElementById(`search${type==='weekly'?'Weekly':'Session'}`);
+        input.addEventListener('input', () => {
+            if (type === 'weekly') renderScheduleTable('weekly', currentWeeklySchedule);
+            else renderScheduleTable('session', currentSessionSchedule);
+        });
+    }
+
+    function initTabs() {
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.dataset.tab;
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+                document.getElementById(`tab${tabId.charAt(0).toUpperCase()+tabId.slice(1)}`).style.display = 'block';
+                if (tabId === 'holidays') loadHolidays();
+                else if (tabId === 'reference') renderReference();
+                else if (tabId === 'load') { renderTeacherLoadTable(); updateTeacherTiles(); }
+                else loadSchedule(tabId);
+            });
+        });
+    }
+
+    function showMessage(text, type) {
+        const msgDiv = document.getElementById('messageArea');
+        msgDiv.className = `message ${type}`;
+        msgDiv.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i> ${text}`;
+        msgDiv.style.display = 'flex';
+        setTimeout(() => { msgDiv.style.display = 'none'; }, 4000);
+    }
+
+    // ======================== АВТОРИЗАЦИЯ ПРИ СТАРТЕ ========================
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+        const username = document.getElementById('loginUsername').value;
+        const password = document.getElementById('loginPassword').value;
+        setAuth(username, password);
+        try {
+            // Пробуем получить любые данные, чтобы проверить авторизацию
+            await fetchAPI('/groups');
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('adminContainer').style.display = 'block';
+            await populateAllSelects();
+            initTabs();
+            setupSearch('weekly');
+            setupSearch('session');
+            await loadSchedule('weekly');
+            await loadHolidays();
+            await renderReference();
+            document.getElementById('updateLoadTilesBtn').addEventListener('click', updateTeacherTiles);
+        } catch(e) {
+            document.getElementById('loginError').innerText = 'Неверный логин или пароль';
+            setAuth('', '');
+        }
+    });
+    document.getElementById('loginPassword').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') document.getElementById('loginBtn').click();
+    });
+    document.getElementById('loginUsername').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') document.getElementById('loginBtn').click();
+    });
+</script>
+</body>
+</html>
